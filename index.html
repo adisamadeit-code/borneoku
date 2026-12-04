@@ -83,7 +83,14 @@
 // ==========================================
 const SUPABASE_URL = 'https://iegqvegvoqjqjjyucpss.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_7o0SP7VYOFhYJ0qyDrPtzw_2VvkuiMy';
-const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+let supabaseClient = null;
+try {
+  if (window.supabase && typeof window.supabase.createClient === 'function') {
+    supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  } else {
+    console.error('Supabase SDK tidak termuat dari CDN.');
+  }
+} catch (initError) { console.error('Inisialisasi Supabase gagal:', initError); }
 
 const categories=[['Fashion','👗'],['Makanan & Minuman','🍊'],['Kerajinan Tangan','🧺'],['Kesehatan & Herbal','🌿'],['Rumah Tangga','🏠'],['Elektronik','💻'],['Kecantikan','🧴'],['Ibu & Anak','🧸'],['Olahraga','⚽'],['Perlengkapan Sekolah','🎒'],['Semua Kategori','▦']];
 const products=[{id:1,name:'Gamis Elegan Premium',price:149000,category:'Fashion',icon:'👗',rating:4.9,sold:122,store:'Borneo Fashion',description:'Gamis elegan untuk berbagai acara.'},{id:2,name:'Kerupuk Udang Khas Nusantara',price:10000,category:'Makanan & Minuman',icon:'🍘',rating:4.8,sold:256,store:'Adisa Fresh Mart',description:'Kerupuk udang untuk camilan.'},{id:3,name:'Jamu Kunyit Temulawak',price:10000,category:'Kesehatan & Herbal',icon:'🧃',rating:4.9,sold:542,store:'Adisa Fresh Mart',description:'Minuman herbal; periksa komposisi.'},{id:4,name:'Tas Selempang Premium',price:89000,category:'Fashion',icon:'👜',rating:4.7,sold:187,store:'Borneo Fashion',description:'Tas untuk sehari-hari.'},{id:5,name:'Keranjang Anyaman',price:45000,category:'Kerajinan Tangan',icon:'🧺',rating:4.9,sold:43,store:'Kalimantan Craft',description:'Kerajinan anyaman.'},{id:6,name:'Perlengkapan Rumah',price:35000,category:'Rumah Tangga',icon:'🏠',rating:4.8,sold:61,store:'Kalimantan Craft',description:'Pilihan perlengkapan rumah.'},{id:7,name:'Perawatan Kecantikan',price:55000,category:'Kecantikan',icon:'🧴',rating:4.7,sold:35,store:'Herbal Nusantara',description:'Produk perawatan.'},{id:8,name:'Tas Anak',price:65000,category:'Ibu & Anak',icon:'🎒',rating:4.8,sold:29,store:'Borneo Fashion',description:'Tas anak.'},{id:9,name:'Perangkat Elektronik',price:120000,category:'Elektronik',icon:'💻',rating:4.6,sold:17,store:'Kalimantan Craft',description:'Periksa spesifikasi produk.'}];
@@ -130,15 +137,17 @@ function calc(){let a=Math.max(0,+saleAmount.value||0),s=Math.min(100,Math.max(0
 // AUTENTIKASI EMAIL SUPABASE + PENDAFTARAN MITRA
 // ==========================================
 async function otp(e){
-  e.preventDefault();
+  if(e) e.preventDefault();
   const email=document.getElementById('loginEmail').value.trim().toLowerCase();
   try{
+    if(!supabaseClient) throw new Error('Layanan login belum termuat. Muat ulang halaman atau coba beberapa saat lagi.');
     const {error}=await supabaseClient.auth.signInWithOtp({email,options:{shouldCreateUser:true}});
     if(error) throw error;
-    otpArea.style.display='block';
+    document.getElementById('otpArea').style.display='block';
     showToast('Kode masuk dikirim ke email. Periksa Inbox/Spam.');
-  }catch(err){console.error(err);showToast('Gagal mengirim kode: '+err.message)}
+  }catch(err){console.error(err);showToast('Gagal mengirim kode: '+(err?.message || 'Kesalahan tidak diketahui'));}
 }
+
 async function verifyOtp(){
   const email=document.getElementById('loginEmail').value.trim().toLowerCase();
   const token=document.getElementById('otpCode').value.trim();
