@@ -62,7 +62,7 @@
 </section>
 </main>
 
-<main id="page-login" class="page"><section class="sec"><button class="outline" onclick="goBack()">‹ Kembali</button><h1 class="title">Masuk / Daftar</h1><form class="card" onsubmit="otp(event)"><div class="formgroup"><label>Nomor telepon</label><input type="tel" required></div><button class="btn full">Minta OTP Demo</button><div id="otpArea" style="display:none"><div class="formgroup"><label>Kode OTP demo (123456)</label><input id="otpCode" maxlength="6"></div><button type="button" class="btn full" onclick="verifyOtp()">Verifikasi</button></div><p class="desc">OTP sungguhan memerlukan backend autentikasi.</p></form></section></main>
+<main id="page-login" class="page"><section class="sec"><button class="outline" onclick="goBack()">‹ Kembali</button><h1 class="title">Masuk / Daftar</h1><form class="card" onsubmit="otp(event)"><div class="formgroup"><label>Email akun *</label><input id="loginEmail" type="email" autocomplete="email" required placeholder="nama@email.com"></div><button class="btn full">Kirim kode masuk ke email</button><div id="otpArea" style="display:none"><div class="formgroup"><label>Kode verifikasi dari email</label><input id="otpCode" inputmode="numeric" autocomplete="one-time-code" maxlength="8" required></div><button type="button" class="btn full" onclick="verifyOtp()">Verifikasi dan Masuk</button></div><p class="desc">Gunakan email yang sama dengan email pada formulir pendaftaran mitra. Periksa juga folder Spam.</p></form></section></main>
 <main id="page-cart" class="page"><section class="sec"><button class="outline" onclick="goBack()">‹ Kembali</button><h1 class="title">Keranjang Saya</h1><div id="cartContents"></div></section></main><main id="page-favorites" class="page"><section class="sec"><button class="outline" onclick="goBack()">‹ Kembali</button><h1 class="title">Favorit Saya</h1><div id="favoriteProducts" class="prodgrid"></div></section></main><main id="page-orders" class="page"><section class="sec"><button class="outline" onclick="goBack()">‹ Kembali</button><h1 class="title">Pesanan Saya</h1><div class="empty">📦<p>Riwayat tersedia setelah sistem transaksi aktif.</p></div></section></main><main id="page-security" class="page"><section class="sec"><button class="outline" onclick="goBack()">‹ Kembali</button><h1 class="title">Keamanan Akun</h1><div class="card">Gunakan kata sandi kuat dan jangan bagikan OTP/PIN. Jangan gunakan digit nomor telepon sebagai PIN.</div></section></main><main id="page-help" class="page"><section class="sec"><button class="outline" onclick="goBack()">‹ Kembali</button><h1 class="title">Pusat Bantuan</h1><div class="card"><button class="text" onclick="navigate('commission')">Komisi dan Biaya Layanan ›</button><hr><button class="text" onclick="navigate('payments')">Pembayaran dan Pencairan ›</button><hr><button class="text" onclick="navigate('privacy')">Privasi dan Data ›</button></div></section></main><main id="page-privacy" class="page"><section class="sec"><button class="outline" onclick="goBack()">‹ Kembali</button><h1 class="title">Privasi dan Data</h1><div class="card">Dokumen identitas tidak boleh ditampilkan kepada pembeli dan harus disimpan secara aman di backend.</div></section></main><main id="page-commission" class="page"><section class="sec"><button class="outline" onclick="goBack()">‹ Kembali</button><h1 class="title">Komisi dan Biaya Layanan</h1><div class="card">Contoh awal: komisi marketplace 5% dan afiliasi 3%. Ketentuan final perlu ditetapkan.</div><button class="btn full" onclick="navigate('earnings')">Simulasi Komisi</button></section></main><main id="page-settings" class="page"><section class="sec"><button class="outline" onclick="goBack()">‹ Kembali</button><h1 class="title">Pengaturan</h1><div class="card"><button class="text" onclick="navigate('security')">Keamanan Akun</button><hr><button class="text" onclick="navigate('privacy')">Privasi dan Data</button></div></section></main><main id="page-payments" class="page"><section class="sec"><button class="outline" onclick="goBack()">‹ Kembali</button><h1 class="title">Pembayaran dan Pencairan</h1><div class="card">Pembayaran, pemisahan dana, dan pencairan sungguhan memerlukan backend serta penyedia pembayaran.</div></section></main>
 
 <!-- TOMBOL NAVIGASI BAWAH -->
@@ -127,81 +127,77 @@ async function shareItem(text){let d={title:'BORNEOKU',text:text+' — Belanja M
 function calc(){let a=Math.max(0,+saleAmount.value||0),s=Math.min(100,Math.max(0,+sellerRate.value||0)),r=Math.min(100,Math.max(0,+affiliateRate.value||0));marketFee.textContent=rupiah(a*s/100);sellerNet.textContent=rupiah(a-a*s/100);affiliateFee.textContent=rupiah(a*r/100)}
 
 // ==========================================
-// PENGIRIMAN MITRA KE SUPABASE
+// AUTENTIKASI EMAIL SUPABASE + PENDAFTARAN MITRA
 // ==========================================
+async function otp(e){
+  e.preventDefault();
+  const email=document.getElementById('loginEmail').value.trim().toLowerCase();
+  try{
+    const {error}=await supabaseClient.auth.signInWithOtp({email,options:{shouldCreateUser:true}});
+    if(error) throw error;
+    otpArea.style.display='block';
+    showToast('Kode masuk dikirim ke email. Periksa Inbox/Spam.');
+  }catch(err){console.error(err);showToast('Gagal mengirim kode: '+err.message)}
+}
+async function verifyOtp(){
+  const email=document.getElementById('loginEmail').value.trim().toLowerCase();
+  const token=document.getElementById('otpCode').value.trim();
+  try{
+    const {data,error}=await supabaseClient.auth.verifyOtp({email,token,type:'email'});
+    if(error) throw error;
+    if(!data.session) throw new Error('Sesi login belum terbentuk.');
+    showToast('Berhasil masuk.');
+    navigate('partner');
+  }catch(err){console.error(err);showToast('Verifikasi gagal: '+err.message)}
+}
+
 partnerForm.addEventListener('submit', async (e) => {
   e.preventDefault();
-  showToast('Mengunggah dokumen dan mengirim pengajuan...');
-
-  const owner = document.getElementById('regOwner').value;
-  const nik = document.getElementById('regNik').value;
-  const phone = document.getElementById('regPhone').value;
-  const email = document.getElementById('regEmail').value;
-  const storeName = document.getElementById('regStoreName').value;
-  const category = document.getElementById('shopCategory').value;
-  const address = document.getElementById('regAddress').value;
-  const desc = document.getElementById('regDesc').value;
-
-  const ktpFiles = document.getElementById('regKtp').files;
-  const selfieFiles = document.getElementById('regSelfie').files;
-
-  if (!ktpFiles.length || !selfieFiles.length) {
-    showToast('Harap unggah foto KTP dan Selfie.');
-    return;
-  }
-
-  try {
-    const timestamp = Date.now();
-    
-    // 1. Upload KTP ke Bucket Privat "vendor-documents"
-    const ktpFileName = `ktp_${timestamp}_${ktpFiles[0].name}`;
-    const { data: ktpData, error: ktpError } = await supabaseClient.storage
-      .from('vendor-documents')
-      .upload(ktpFileName, ktpFiles[0]);
-
-    if (ktpError) throw ktpError;
-
-    // 2. Upload Selfie ke Bucket Privat "vendor-documents"
-    const selfieFileName = `selfie_${timestamp}_${selfieFiles[0].name}`;
-    const { data: selfieData, error: selfieError } = await supabaseClient.storage
-      .from('vendor-documents')
-      .upload(selfieFileName, selfieFiles[0]);
-
-    if (selfieError) throw selfieError;
-
-    // 3. Simpan Data Teks & Path Dokumen ke Tabel "vendor_applications"
-    const { error: dbError } = await supabaseClient
-      .from('vendor_applications')
-      .insert([
-        {
-          owner_name: owner,
-          nik: nik,
-          phone: phone,
-          email: email,
-          store_name: storeName,
-          category: category,
-          store_address: address,
-          description: desc,
-          ktp_url: ktpData.path,
-          selfie_url: selfieData.path,
-          status: 'pending'
-        }
-      ]);
-
-    if (dbError) throw dbError;
-
-    showToast('Pengajuan mitra berhasil dikirim! Menunggu verifikasi admin.');
-    partnerForm.reset();
-    navigate('home');
-
-  } catch (error) {
-    console.error('Error:', error.message);
-    showToast('Gagal mengirim pengajuan: ' + error.message);
+  const {data:{user},error:authError}=await supabaseClient.auth.getUser();
+  if(authError || !user){showToast('Silakan masuk dengan kode email terlebih dahulu.');navigate('login');return;}
+  const owner=document.getElementById('regOwner').value.trim();
+  const nik=document.getElementById('regNik').value.trim();
+  const phone=document.getElementById('regPhone').value.trim();
+  const email=document.getElementById('regEmail').value.trim().toLowerCase();
+  const storeName=document.getElementById('regStoreName').value.trim();
+  const category=document.getElementById('shopCategory').value;
+  const address=document.getElementById('regAddress').value.trim();
+  const desc=document.getElementById('regDesc').value.trim();
+  const ktpFile=document.getElementById('regKtp').files[0];
+  const selfieFile=document.getElementById('regSelfie').files[0];
+  if(user.email && user.email.toLowerCase()!==email){showToast('Email formulir harus sama dengan email akun yang sedang masuk.');return;}
+  if(!/^\d{16}$/.test(nik)){showToast('NIK harus terdiri dari 16 digit angka.');return;}
+  if(!ktpFile || !selfieFile){showToast('Harap unggah foto KTP dan selfie.');return;}
+  const allowed=['image/jpeg','image/png','image/webp'];
+  if(!allowed.includes(ktpFile.type)||!allowed.includes(selfieFile.type)){showToast('File harus JPG, PNG, atau WEBP.');return;}
+  if(ktpFile.size>5*1024*1024||selfieFile.size>5*1024*1024){showToast('Ukuran setiap foto maksimal 5 MB.');return;}
+  const ext=f=>f.type==='image/png'?'png':f.type==='image/webp'?'webp':'jpg';
+  const base=`${user.id}/${Date.now()}`;
+  let ktpPath=null,selfiePath=null;
+  try{
+    showToast('Mengunggah dokumen dan mengirim pengajuan...');
+    const {data:ktpData,error:ktpError}=await supabaseClient.storage.from('vendor-documents').upload(`${base}-ktp.${ext(ktpFile)}`,ktpFile,{contentType:ktpFile.type,upsert:false});
+    if(ktpError) throw ktpError;
+    ktpPath=ktpData.path;
+    const {data:selfieData,error:selfieError}=await supabaseClient.storage.from('vendor-documents').upload(`${base}-selfie.${ext(selfieFile)}`,selfieFile,{contentType:selfieFile.type,upsert:false});
+    if(selfieError) throw selfieError;
+    selfiePath=selfieData.path;
+    const {error:dbError}=await supabaseClient.from('vendor_applications').insert({
+      user_id:user.id,shop_name:storeName,category,shop_description:desc,shop_address:address,
+      contact_phone:phone,nik,ktp_url:ktpPath,selfie_url:selfiePath,status:'pending'
+    });
+    if(dbError) throw dbError;
+    showToast('Pengajuan berhasil dikirim dan menunggu verifikasi admin.');
+    partnerForm.reset();navigate('home');
+  }catch(err){
+    console.error('Pengajuan mitra gagal:',err);
+    // Bersihkan file yang sempat terunggah jika pengajuan database gagal.
+    const paths=[ktpPath,selfiePath].filter(Boolean);
+    if(paths.length){const {error:removeError}=await supabaseClient.storage.from('vendor-documents').remove(paths);if(removeError) console.warn('Pembersihan file gagal:',removeError.message)}
+    showToast('Gagal mengirim: '+err.message);
   }
 });
 
-function otp(e){e.preventDefault();otpArea.style.display='block';showToast('OTP demo: gunakan 123456. SMS belum aktif.')}
-function verifyOtp(){if(otpCode.value==='123456'){showToast('OTP demo berhasil.');navigate('account')}else showToast('Kode demo salah. Gunakan 123456.')}
 shopCategory.innerHTML += categories.filter(c=>c[0]!=='Semua Kategori').map(c=>`<option>${esc(c[0])}</option>`).join('');
 renderHomeCats();renderCategoryList();renderVideos();renderLives();renderHomeProducts();renderProducts();renderHomeStores();renderStores();renderCart();renderFav();calc();
 </script></body></html>
