@@ -140,7 +140,7 @@ window.addEventListener('DOMContentLoaded', () => {
           <div class="pname">${p.name}</div>
           <div class="price">${rupiah(p.price)}</div>
           <div class="meta">🏪 ${p.stores?.name || 'Official'} · Stok ${p.stock}</div>
-          <a href="https://wa.me{BK_CFG.wa}?text=${waMsg}" target="_blank" class="cartbtn" style="display:block;text-align:center;text-decoration:none;margin-top:6px">Pesan via WA</a>
+          <a href="https://wa.me{BK_CFG.wa}" target="_blank" class="cartbtn" style="display:block;text-align:center;text-decoration:none;margin-top:6px">Pesan via WA</a>
         </div>
       </div>`;
     }).join('');
