@@ -1,5 +1,5 @@
 // =========================================================
-// MODUL JUALAN ADMIN BORNEOKU (ADISA Fresh Mart & Borneo Studio)
+// MODUL JUALAN & BUKA TOKO ADMIN BORNEOKU (Tanpa Daftar Mitra)
 // =========================================================
 const BK_CFG = {
   wa: '6281241170658',
@@ -12,7 +12,7 @@ window.addEventListener('DOMContentLoaded', () => {
   const sb = window.supabaseClient;
   if (!sb) return;
 
-  // 1. Tambahkan Login Password di Halaman Masuk (Bebas Rate Limit Email)
+  // 1. Login Kata Sandi (Bebas Rate Limit Email)
   const loginForm = document.querySelector('#page-login form');
   if (loginForm) {
     const passBox = document.createElement('div');
@@ -48,41 +48,93 @@ window.addEventListener('DOMContentLoaded', () => {
     };
   }
 
-  // 2. Tambahkan Form Tambah Produk/Jasa di Halaman Panel Admin
+  // 2. Fitur Admin: Buat Toko Baru (Tanpa Daftar Mitra) + Tambah Produk/Jasa
   const adminSec = document.querySelector('#page-admin .sec');
   if (adminSec) {
-    const prodCard = document.createElement('div');
-    prodCard.className = 'card';
-    prodCard.style.border = '2px solid #b7dec9';
-    prodCard.innerHTML = `
-      <h2 style="margin-top:0;color:#006b45">➕ Tambah Produk / Jasa Toko Admin</h2>
-      <form id="bkAdminProdForm">
-        <div class="formgroup"><label>Pilih Toko *</label><select id="bkStoreSel" required></select></div>
-        <div class="formgroup"><label>Jenis Item *</label>
-          <select id="bkTypeSel"><option value="physical">Barang Fisik</option><option value="service">Layanan Jasa</option></select>
-        </div>
-        <div class="formgroup"><label>Nama Produk / Jasa *</label><input id="bkProdName" required placeholder="Contoh: Jamu Kunyit Asam / Jasa Jahit"></div>
-        <div class="formgroup"><label>Kategori *</label>
-          <select id="bkProdCat">
-            <option>Makanan & Minuman</option><option>Fashion</option><option>Jasa</option>
-            <option>Kesehatan & Herbal</option><option>Kerajinan Tangan</option><option>Rumah Tangga</option>
-          </select>
-        </div>
-        <div class="formgroup"><label>Harga (Rp) *</label><input id="bkProdPrice" type="number" min="100" required placeholder="15000"></div>
-        <div class="formgroup"><label>Stok *</label><input id="bkProdStock" type="number" min="1" value="20" required></div>
-        <div class="formgroup"><label>Foto Produk (Opsional)</label><input id="bkProdImg" type="file" accept="image/*"></div>
-        <div class="formgroup"><label>Deskripsi</label><textarea id="bkProdDesc" placeholder="Detail produk atau jasa..."></textarea></div>
-        <button type="submit" class="btn full" id="btnBkSaveProd">Simpan & Tayangkan ke Beranda</button>
-      </form>
-      <div id="bkRealProdList" style="margin-top:14px"></div>
-    `;
-    adminSec.insertBefore(prodCard, adminSec.children[3]);
+    const adminTools = document.createElement('div');
+    adminTools.innerHTML = `
+      <div class="card" style="border:2px solid #ffd43b;background:#fffef6">
+        <h2 style="margin-top:0;color:#006b45">🏪 Buat Toko Baru (Khusus Admin)</h2>
+        <p class="desc">Buka toko baru langsung tanpa formulir pendaftaran mitra. Admin bebas memiliki lebih dari satu toko.</p>
+        <form id="bkAdminStoreForm">
+          <div class="formgroup"><label>Nama Toko Baru *</label><input id="bkNewStoreName" required placeholder="Contoh: ADISA Herbal / Borneo Craft"></div>
+          <div class="formgroup"><label>Kategori Utama Toko *</label>
+            <select id="bkNewStoreCat">
+              <option>Makanan & Minuman</option><option>Fashion</option><option>Jasa</option>
+              <option>Kesehatan & Herbal</option><option>Kerajinan Tangan</option><option>Rumah Tangga</option>
+              <option>Kecantikan</option><option>Elektronik</option>
+            </select>
+          </div>
+          <div class="formgroup"><label>Deskripsi Singkat Toko</label><textarea id="bkNewStoreDesc" placeholder="Jelaskan produk atau layanan unggulan toko ini..."></textarea></div>
+          <button type="submit" class="yellow full" id="btnBkCreateStore">+ Aktifkan Toko Baru Sekarang</button>
+        </form>
+        <div id="bkAdminStoreList" style="margin-top:12px"></div>
+      </div>
 
-    // Muat daftar toko Admin ke dropdown
-    sb.from('stores').select('id, name').then(({ data }) => {
+      <div class="card" style="border:2px solid #b7dec9">
+        <h2 style="margin-top:0;color:#006b45">➕ Tambah Produk / Jasa ke Toko</h2>
+        <form id="bkAdminProdForm">
+          <div class="formgroup"><label>Pilih Toko *</label><select id="bkStoreSel" required></select></div>
+          <div class="formgroup"><label>Jenis Item *</label>
+            <select id="bkTypeSel"><option value="physical">Barang Fisik</option><option value="service">Layanan Jasa</option></select>
+          </div>
+          <div class="formgroup"><label>Nama Produk / Jasa *</label><input id="bkProdName" required placeholder="Contoh: Jamu Kunyit Asam / Jasa Jahit"></div>
+          <div class="formgroup"><label>Kategori *</label>
+            <select id="bkProdCat">
+              <option>Makanan & Minuman</option><option>Fashion</option><option>Jasa</option>
+              <option>Kesehatan & Herbal</option><option>Kerajinan Tangan</option><option>Rumah Tangga</option>
+            </select>
+          </div>
+          <div class="formgroup"><label>Harga (Rp) *</label><input id="bkProdPrice" type="number" min="100" required placeholder="15000"></div>
+          <div class="formgroup"><label>Stok *</label><input id="bkProdStock" type="number" min="1" value="20" required></div>
+          <div class="formgroup"><label>Foto Produk (Opsional)</label><input id="bkProdImg" type="file" accept="image/*"></div>
+          <div class="formgroup"><label>Deskripsi</label><textarea id="bkProdDesc" placeholder="Detail produk atau jasa..."></textarea></div>
+          <button type="submit" class="btn full" id="btnBkSaveProd">Simpan & Tayangkan ke Beranda</button>
+        </form>
+        <div id="bkRealProdList" style="margin-top:14px"></div>
+      </div>
+    `;
+    adminSec.insertBefore(adminTools, adminSec.children[3]);
+
+    // Muat & tampilkan semua toko di dropdown maupun daftar toko Admin
+    async function refreshAdminStores() {
+      const { data } = await sb.from('stores').select('*').order('created_at', { ascending: true });
       const sel = document.getElementById('bkStoreSel');
-      if (data && data.length) sel.innerHTML = data.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
-    });
+      const listBox = document.getElementById('bkAdminStoreList');
+      if (data && data.length) {
+        sel.innerHTML = data.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+        listBox.innerHTML = '<small style="font-weight:bold;color:#006b45">Daftar Toko Aktif (' + data.length + '):</small>' +
+          data.map(s => `<div class="row" style="padding:7px 0"><div class="rowinfo"><strong>🏪 ${s.name}</strong><small>${s.category || 'Umum'}</small></div></div>`).join('');
+      }
+    }
+    refreshAdminStores();
+
+    // Proses Buat Toko Baru oleh Admin (Bisa berkali-kali tanpa batas)
+    document.getElementById('bkAdminStoreForm').onsubmit = async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('btnBkCreateStore');
+      btn.disabled = true; btn.textContent = 'Membuat toko...';
+      try {
+        const { data: { user } } = await sb.auth.getUser();
+        if (!user) throw new Error('Silakan login sebagai Admin terlebih dahulu.');
+        const name = document.getElementById('bkNewStoreName').value.trim();
+        const category = document.getElementById('bkNewStoreCat').value;
+        const description = document.getElementById('bkNewStoreDesc').value.trim();
+        const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + Date.now().toString().slice(-4);
+
+        const { error } = await sb.from('stores').insert([{
+          owner_id: user.id, name, slug, category, description, status: 'active'
+        }]);
+        if (error) throw error;
+        e.target.reset();
+        showToast('✅ Toko "' + name + '" berhasil dibuka!');
+        await refreshAdminStores();
+      } catch (err) {
+        showToast('Gagal membuat toko: ' + err.message);
+      } finally {
+        btn.disabled = false; btn.textContent = '+ Aktifkan Toko Baru Sekarang';
+      }
+    };
 
     // Proses simpan produk baru
     document.getElementById('bkAdminProdForm').onsubmit = async (e) => {
@@ -121,47 +173,12 @@ window.addEventListener('DOMContentLoaded', () => {
     };
   }
 
-  // 3. Tarik Produk Asli dari Supabase & Tampilkan di Beranda
+  // 3. Tarik Produk & Toko Asli dari Supabase ke Beranda
   async function syncLiveProducts() {
-    const { data } = await sb.from('products').select('*, stores(name)').order('created_at', { ascending: false });
-    if (!data || !data.length) return;
-
-    const homeBox = document.getElementById('homeProducts');
-    const adminList = document.getElementById('bkRealProdList');
-
-    const cardsHTML = data.map(p => {
-      const imgTag = p.image_url
-        ? `<img src="${p.image_url}" style="width:100%;height:100%;object-fit:cover">`
-        : (p.product_type === 'service' ? '✂️' : '🛍️');
-      const waMsg = encodeURIComponent(`Halo Admin BORNEOKU, saya mau pesan:\n*${p.name}* (${rupiah(p.price)})\nToko: ${p.stores?.name || 'BORNEOKU'}\n\nTransfer ke ${BK_CFG.bank} ${BK_CFG.rek} a.n. ${BK_CFG.an}`);
-      return `<div class="prod">
-        <div class="photo" style="display:grid;place-items:center;overflow:hidden">${imgTag}</div>
-        <div class="pinfo">
-          <div class="pname">${p.name}</div>
-          <div class="price">${rupiah(p.price)}</div>
-          <div class="meta">🏪 ${p.stores?.name || 'Official'} · Stok ${p.stock}</div>
-          <a href="https://wa.me/${BK_CFG.wa}text=${waMsg}" target="_blank" class="cartbtn" style="display:block;text-align:center;text-decoration:none;margin-top:6px">Pesan via WA</a>
-        </div>
-      </div>`;
-    }).join('');
-
-    if (homeBox) homeBox.innerHTML = cardsHTML + homeBox.innerHTML;
-    if (adminList) {
-      adminList.innerHTML = '<h3>Produk Aktif Anda (' + data.length + ')</h3>' + data.map(p => `
-        <div class="row">
-          <div class="rowinfo"><strong>${p.name}</strong><small>${p.stores?.name || ''} · ${rupiah(p.price)}</small></div>
-          <button class="outline" style="color:#e53935" onclick="bkDelProd('${p.id}')">Hapus</button>
-        </div>
-      `).join('');
-    }
-  }
-
-  window.bkDelProd = async (id) => {
-    if (!confirm('Hapus produk ini?')) return;
-    await sb.from('products').delete().eq('id', id);
-    showToast('Produk dihapus.');
-    location.reload();
-  };
-
-  syncLiveProducts();
-});
+    const { data: storesData } = await sb.from('stores').select('*').eq('status', 'active').order('created_at', { ascending: true });
+    const homeStoresBox = document.getElementById('homeStores');
+    if (storesData && storesData.length && homeStoresBox) {
+      homeStoresBox.innerHTML = storesData.map(s => `
+        <div class="storetile">
+          <div class="avatar">🏪</div>
+          <strong style="display:block;font-size:13px">${s.name}</strong>
