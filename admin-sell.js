@@ -9,7 +9,6 @@ function initBorneoAdmin() {
   const sb = window.supabaseClient;
   if (!sb) return;
 
-  // 1. Tambah tombol pintas "Kelola Toko" langsung di Halaman Akun (tanpa ribet)
   const accSec = document.querySelector('#page-account .sec');
   if (accSec && !document.getElementById('bkQuickAdminBtn')) {
     const quickBox = document.createElement('div');
@@ -30,7 +29,6 @@ function initBorneoAdmin() {
     accSec.insertBefore(quickBox, accSec.children[2]);
   }
 
-  // 2. Tambah Login Password (Tanpa Muter-muter Email)
   const loginForm = document.querySelector('#page-login form');
   if (loginForm && !document.getElementById('bkPassBox')) {
     const passBox = document.createElement('div');
@@ -67,7 +65,6 @@ function initBorneoAdmin() {
     };
   }
 
-  // 3. Tambah Kotak Buat Toko Baru + Tambah Produk di Panel Admin
   const adminSec = document.querySelector('#page-admin .sec');
   if (adminSec && !document.getElementById('bkAdminTools')) {
     const tools = document.createElement('div');
@@ -188,4 +185,6 @@ function initBorneoAdmin() {
     if (!data || !data.length) return;
     const homeBox = document.getElementById('homeProducts');
     const adminList = document.getElementById('bkRealProdList');
+    const waHost = ['https://', 'wa.me/'].join('');
     const cards = data.map(p => {
+      const img = p.image_url ? `<img src="${p.image_url}" style="width:100%;height:100%;object-fit:cover">` : (p.product_type === 'service' ? '✂️' : '🛍️');
